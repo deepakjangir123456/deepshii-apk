@@ -13,13 +13,36 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Verify Android project files
+        run: |
+          if [ -f "android-app/settings.gradle.kts" ]; then
+            echo "PROJECT_DIR=android-app" >> "$GITHUB_ENV"
+            echo "Found Android project inside android-app/"
+          elif [ -f "settings.gradle.kts" ]; then
+            echo "PROJECT_DIR=." >> "$GITHUB_ENV"
+            echo "Found Android project at repo root"
+          else
+            echo "::error::Android project files (settings.gradle.kts & app/) not found in repo!"
+            ls -la
+            exit 1
+          fi
+
+      - name: Check Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          if [ -n "$ANDROID_HOME" ] && [ -d "$ANDROID_HOME" ]; then
+            echo "Using pre-installed Android SDK at $ANDROID_HOME"
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
+          else
+            echo "::error::ANDROID_HOME not found"
+            exit 1
+          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -27,16 +50,12 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Debug APK
-        run: |
-          if [ -f "android-app/settings.gradle.kts" ]; then
-            cd android-app
-          fi
-          gradle assembleDebug
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Deepshii-Assistant-APK
-          path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            android-app/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
