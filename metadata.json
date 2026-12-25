@@ -1,0 +1,6 @@
+{
+  "name": "Deepshii — Personal Hinglish Voice Assistant",
+  "description": "Apna khud ka smart phone AI assistant jo 'Deepshii sun' bolte hi 'Haan sir, batao kya hua?' bolkar calls, messages, alarms, notes aur phone controls sambhalta hai.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
